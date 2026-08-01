@@ -1,0 +1,151 @@
+\documentclass[12pt,a4paper]{article}
+\title{Plantilla para trabajos UPIITA V1}
+\usepackage{UPIITA}
+\universidad{Universidad Nacional del Altiplano}
+\facultad{Facultad de Ingeniería Mecánica Eléctrica, Electrónica y Sistemas}
+\asignatura{Computación Paralela Y Distribuida}
+\carrera{Ing. Sistemas}
+\titulo{Aplicativo Sunat}
+\grupo{A}
+\alumno{Rojas Luque Franco}
+\profesor{Ing. Romero Flores Robert Antonio}
+\codigo{230494}
+\semestre{VII}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{enumitem}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    backgroundcolor=\color{gray!5},
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{teal}
+}
+
+\begin{document}
+\maketitlepage
+\thispagestyle{empty}
+\newpage
+\pagestyle{fancy}
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+\listoffigures
+\newpage
+\pagenumbering{arabic}
+
+\section{Introducción}
+Este documento describe la integración de la API de SUNAT provista en el directorio \texttt{lib/aplicativoSunatApi/prgs} dentro de una aplicación móvil Flutter. La integración utiliza el PRGS compartido por el docente y lo implementa en Flutter para que el flujo de envío de comprobantes funcione desde un dispositivo móvil.
+
+\section{Estructura general del proyecto}
+El proyecto se divide en dos bloques principales:
+\begin{itemize}
+    \item \textbf{Backend PHP:} ubicado en \texttt{lib/aplicativoSunatApi/prgs}, contiene los scripts \texttt{send\_invoice.php} y \texttt{ping.php}. Este backend incluye la lógica original de SUNAT para generar XML, firmar, comprimir y enviar comprobantes.
+    \item \textbf{Aplicación Flutter:} ubicada en \texttt{lib/}, contiene la interfaz móvil, los servicios HTTP, los modelos de datos y la persistencia local.
+\end{itemize}
+
+\section{Cómo Flutter usa la API de aplicativoSunatApi}
+La aplicación Flutter no implementa la lógica de SUNAT internamente; en su lugar, se conecta por HTTP al backend PHP. El flujo es el siguiente:
+\begin{enumerate}
+    \item El usuario completa el formulario de factura en la app Flutter.
+    \item Flutter crea un objeto \texttt{SunatInvoiceRequest} con los datos del emisor, cliente, comprobante e ítems.
+    \item El objeto se convierte a JSON usando \texttt{request.toJson()}.
+    \item \texttt{SunatApiService} envía el JSON a la URL del backend, normalmente \texttt{http://<IP\_PC>:8000/send\_invoice.php}.
+    \item El backend PHP (PRGS del docente) procesa la petición y ejecuta la lógica de SUNAT.
+    \item El backend devuelve un JSON con el resultado de la operación.
+    \item Flutter recibe el JSON y lo convierte a \texttt{SunatInvoiceResponse}.
+    \item Si el envío fue exitoso, la app guarda la factura en el historial local y muestra la vista detallada del recibo.
+\end{enumerate}
+
+\section{Servicio HTTP en Flutter}
+El archivo \texttt{lib/services/sunat\_api\_service.dart} contiene la clase \texttt{SunatApiService}.
+
+\subsection{Funciones principales}
+\begin{itemize}
+    \item \textbf{sendInvoice(request):} envía la factura al backend PHP usando POST JSON.
+    \item \textbf{ping():} realiza un GET a \texttt{ping.php} para verificar conectividad.
+\end{itemize}
+
+\subsection{Manejo de errores}
+\begin{itemize}
+    \item Se estableció un timeout de 120 segundos para permitir llamadas lentas al backend.
+    \item Se implementaron reintentos automáticos con backoff para fallos de red y timeouts.
+    \item Se manejan \texttt{TimeoutException}, \texttt{SocketException} y otros errores HTTP.
+\end{itemize}
+
+\section{Modelos y serialización}
+El archivo \texttt{lib/models/sunat\_invoice.dart} define los modelos de datos:
+\begin{itemize}
+    \item \texttt{SunatInvoiceItem}: representa una línea de detalle del comprobante.
+    \item \texttt{SunatInvoiceRequest}: contiene datos del emisor, cliente, comprobante y ítems.
+    \item \texttt{SunatInvoiceResponse}: contiene la respuesta del backend, incluyendo estado, mensajes, rutas de archivos y hash.
+\end{itemize}
+
+Cada modelo incluye métodos \texttt{toJson()} y \texttt{fromJson()} para convertir entre JSON y objetos Dart.
+
+\section{Persistencia de facturas guardadas}
+Se implementó persistencia usando \texttt{SharedPreferences} en \texttt{lib/services/invoice\_store.dart}.
+
+\begin{itemize}
+    \item \texttt{InvoiceStore} es un singleton que mantiene la lista de facturas.
+    \item Las facturas se guardan en la clave \texttt{saved\_invoices} de \texttt{SharedPreferences}.
+    \item \texttt{loadEntries()} carga los datos guardados al iniciar la app.
+    \item \texttt{addEntry()} agrega una factura al historial y la persiste.
+    \item \texttt{clear()} elimina el historial guardado.
+\end{itemize}
+
+Esto hace posible que todas las facturas creadas y guardadas se muestren incluso después de cerrar la aplicación.
+
+\section{Flujo de navegación en la aplicación}
+La aplicación Flutter tiene una interfaz con pestañas y pantallas separadas:
+\begin{itemize}
+    \item \textbf{HomeShell:} controla las pestañas Crear, Facturas y Ajustes.
+    \item \textbf{InvoiceFormScreen:} formulario para crear y enviar facturas.
+    \item \textbf{InvoiceListScreen:} lista de facturas enviadas que se han guardado.
+    \item \textbf{ReceiptViewScreen:} vista detallada del recibo seleccionado.
+    \item \textbf{SettingsScreen:} permite cambiar la URL del backend.
+\end{itemize}
+
+El formulario muestra un modal de confirmación antes de enviar y, luego de recibir la respuesta, navega a la vista de recibo.
+
+\section{Backend PHP compartido por el docente}
+El backend PHP utilizado es el PRGS compartido por el docente en el directorio \texttt{lib/aplicativoSunatApi/prgs}.
+
+\begin{itemize}
+    \item \texttt{send\_invoice.php}: recibe el JSON desde Flutter, ejecuta la lógica de SUNAT y devuelve un JSON con el resultado.
+    \item \texttt{ping.php}: devuelve \texttt{\{\"ok\": true\}} para confirmar que el backend responde.
+\end{itemize}
+
+Esta implementación reusa el backend docente y lo conecta con Flutter, sin replicar la lógica de SUNAT en el cliente móvil.
+
+\section{Configuración de red y uso}
+Para que la app funcione en un dispositivo físico, se debe ejecutar el servidor PHP con:
+\begin{verbatim}
+php -S 0.0.0.0:8000 -t lib/aplicativoSunatApi/prgs
+\end{verbatim}
+
+El backend debe ser accesible desde el móvil usando la IP local del PC, por ejemplo:
+\begin{verbatim}
+http://10.114.78.102:8000/send_invoice.php
+\end{verbatim}
+
+Notas importantes:
+\begin{itemize}
+    \item En el emulador Android se puede usar \texttt{http://10.0.2.2:8000/send\_invoice.php}.
+    \item Si se usa ngrok, la URL pública debe apuntar a \texttt{/send\_invoice.php}.
+    \item Se debe permitir el tráfico HTTP en Android para modo desarrollo.
+\end{itemize}
+
+\section{Conclusión}
+Se logró integrar el PRGS compartido por el docente con una aplicación Flutter. La app envía facturas a través de \texttt{send\_invoice.php}, recibe la respuesta y guarda el historial de comprobantes localmente. Además, se implementó verificación de conexión y persistencia de todas las facturas.
+
+\end{document}

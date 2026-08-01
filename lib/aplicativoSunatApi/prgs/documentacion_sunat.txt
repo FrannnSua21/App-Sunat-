@@ -1,0 +1,47 @@
+Documentación breve del flujo SUNAT
+
+Archivos principales:
+- prgs/factura.php
+  - Interfaz web principal.
+  - Recibe datos del emisor, cliente, comprobante y detalle.
+  - Genera el XML con api_genera_xml y luego llama a api_cpe->enviar_invoice().
+
+- prgs/cpe40_110823/cpe40/api/api_genera_xml.php
+  - Construye el XML UBL de factura/comprobante.
+  - Guarda el archivo en prgs/cpe40_110823/cpe40/xml/.
+
+- prgs/cpe40_110823/cpe40/api/api_cpe.php
+  - Firma el XML digitalmente usando prgs/cpe40_110823/cpe40/signature.php.
+  - Crea el ZIP del XML y lo codifica en base64.
+  - Envía el ZIP a SUNAT mediante un servicio SOAP (sendBill).
+  - Procesa la respuesta y guarda el CDR en prgs/cpe40_110823/cpe40/cdr/.
+
+- prgs/cpe40_110823/cpe40/signature.php
+  - Carga el certificado PFX y firma el XML.
+  - Usa la clave y el certificado para construir la firma digital.
+
+Rutas de archivos generados:
+- XML de la factura: prgs/cpe40_110823/cpe40/xml/{RUC}-{TIPO}-{SERIE}-{CORRELATIVO}.XML
+- ZIP enviado: prgs/cpe40_110823/cpe40/xml/{RUC}-{TIPO}-{SERIE}-{CORRELATIVO}.ZIP
+- CDR ZIP recibido: prgs/cpe40_110823/cpe40/cdr/R-{RUC}-{TIPO}-{SERIE}-{CORRELATIVO}.ZIP
+- CDR XML extraído: prgs/cpe40_110823/cpe40/cdr/R-{RUC}-{TIPO}-{SERIE}-{CORRELATIVO}.XML
+
+Flujo de envío y recepción:
+1. El usuario llena el formulario en prgs/factura.php.
+2. factura.php arma los datos y llama a api_genera_xml para crear el XML.
+3. api_cpe->enviar_invoice firma el XML y empaqueta el ZIP.
+4. api_cpe envía el ZIP a SUNAT con SOAP a la URL:
+   https://e-beta.sunat.gob.pe/ol-ti-itcpfegem-beta/billService
+5. SUNAT responde con un CDR codificado en base64.
+6. api_cpe decodifica ese CDR y guarda el ZIP y el XML de retorno.
+7. factura.php muestra el estado, mensaje y enlaces de descarga.
+
+Estructura de datos usados:
+- emisor: tipodoc, nrodoc, razon_social, nombre_comercial, direccion, ubigeo, departamento, provincia, distrito, pais, usuario_secundario, clave_usuario_secundario.
+- cliente: tipodoc, nrodoc, razon_social, direccion, pais.
+- comprobante: tipodoc, serie, correlativo, fecha_emision, hora, fecha_vencimiento, moneda, forma_pago, monto_pendiente, totales e IGV.
+- detalle: código, descripción, cantidad, precio_unitario, valor_unitario, igv, tipo_precio, porcentaje_igv, unidad, bolsa_plastica, total_impuesto_bolsas, tipo_afectacion_igv, codigo_tipo_tributo, tipo_tributo, nombre_tributo.
+
+Nota:
+- El sistema está configurado para la prueba de SUNAT (e-beta) y el certificado de prueba.
+- Para producción debe cambiase la URL y usar el certificado real.

@@ -1,0 +1,169 @@
+SUNAT API Flutter Integration
+
+1. Estructura general del proyecto
+
+- Flutter client:
+  - lib/main.dart
+  - lib/screens/home_shell.dart
+  - lib/screens/invoice_form_screen.dart
+  - lib/screens/invoice_list_screen.dart
+  - lib/screens/receipt_view_screen.dart
+  - lib/screens/settings_screen.dart
+  - lib/services/sunat_api_service.dart
+  - lib/services/invoice_store.dart
+  - lib/models/sunat_invoice.dart
+
+- Backend PHP:
+  - lib/aplicativoSunatApi/prgs/send_invoice.php
+  - lib/aplicativoSunatApi/prgs/ping.php
+
+2. Cómo Flutter usa la API de aplicativoSunatApi
+
+La app Flutter no ejecuta directamente el código PHP ni construye PDFs/XML en Dart. En cambio, se conecta por HTTP al backend PHP existente que ya implementa la lógica de SUNAT.
+
+Flujo principal:
+
+1) El usuario completa el formulario en Flutter.
+2) Flutter crea un objeto SunatInvoiceRequest.
+3) SunatInvoiceRequest se convierte a JSON usando request.toJson().
+4) SunatApiService envía ese JSON a la URL del backend, normalmente algo como:
+   http://<IP_PC>:8000/send_invoice.php
+5) El backend PHP recibe el JSON en send_invoice.php, usa la lógica de aplicativoSunatApi para generar la factura, firmarla, enviarla a SUNAT y devolver un JSON estructurado.
+6) Flutter recibe el JSON de respuesta y lo transforma a SunatInvoiceResponse.
+7) Si el envío fue exitoso, la app guarda el recibo en el historial local y muestra la vista detallada.
+
+3. Detalle del servicio HTTP en Flutter
+
+Archivo: lib/services/sunat_api_service.dart
+
+- Clase: SunatApiService
+- Propiedades:
+  - endpoint: Uri del backend PHP.
+  - timeout: Duración máxima para la petición (por defecto 120 segundos).
+
+- sendInvoice(SunatInvoiceRequest request):
+  - Realiza POST a endpoint con header Content-Type: application/json.
+  - Serializa el request con request.toJson() y jsonEncode().
+  - Si el backend responde 200, crea SunatInvoiceResponse desde JSON.
+  - Implementa reintentos automáticos (hasta 3 intentos) con backoff para errores de red o timeout.
+  - Maneja TimeoutException, SocketException y otros errores HTTP.
+
+- ping():
+  - Cambia la ruta de send_invoice.php a ping.php y hace un GET.
+  - Espera un JSON {"ok": true} para considerar la conexión válida.
+  - Se usa para verificar conectividad antes de enviar facturas.
+
+4. Modelo de datos y serialización
+
+Archivo: lib/models/sunat_invoice.dart
+
+- SunatInvoiceItem:
+  - Representa una línea del detalle de factura.
+  - Propiedades clave: codigo, descripcion, cantidad, precioUnitario, igv, tipoTributo, unidad, etc.
+  - toJson() convierte el item a JSON.
+  - fromJson() reconstruye el item desde JSON.
+
+- SunatInvoiceRequest:
+  - Datos de emisor, cliente, comprobante y detalle.
+  - Campos importantes:
+    - emisorTipodoc, emisorNrodoc, emisorRazonSocial, emisorDireccion
+    - clienteTipodoc, clienteNrodoc, clienteRazonSocial, clienteDireccion
+    - comprobanteTipodoc, comprobanteSerie, comprobanteCorrelativo, comprobanteFechaEmision, comprobanteHora, comprobanteMoneda, comprobanteFormaPago
+    - detalle: lista de SunatInvoiceItem
+  - toJson() genera el JSON enviado al backend.
+  - fromJson() permite reconstruir un request desde datos guardados.
+
+- SunatInvoiceResponse:
+  - Contiene la respuesta del backend PHP.
+  - Campos clave:
+    - success, estado, estadoMensaje, descripcion, nota, codigoError, mensajeError
+    - httpCode, output
+    - xmlFile, zipFile, cdrXmlFile, cdrZipFile, hashCpe
+  - fromJson() convierte el JSON de respuesta en un objeto Dart.
+  - toJson() permite guardar la respuesta localmente.
+
+5. Persistencia y visualización de todas las facturas
+
+Archivo: lib/services/invoice_store.dart
+
+- InvoiceStore es un singleton que mantiene el historial de facturas.
+- El historial se guarda en SharedPreferences bajo la clave saved_invoices.
+- loadEntries(): carga las facturas guardadas al iniciar la app.
+- addEntry(request, response): agrega una factura nueva, la guarda y notifica a la UI.
+- clear(): borra todas las facturas guardadas y actualiza el almacenamiento.
+
+Esto permite que todas las facturas enviadas se mantengan incluso después de cerrar y volver a abrir la app.
+
+6. UI y flujo de navegación
+
+- lib/main.dart
+  - Inicializa Flutter y carga los datos guardados con InvoiceStore().loadEntries().
+  - Muestra la pantalla Splash y luego HomeShell.
+
+- lib/screens/home_shell.dart
+  - Bar de pestañas con tres secciones: Crear, Facturas, Ajustes.
+
+- lib/screens/invoice_form_screen.dart
+  - Pantalla principal para crear y enviar facturas.
+  - Contiene campos del emisor, cliente, comprobante e item.
+  - Al presionar enviar, muestra un modal de confirmación.
+  - Llama a SunatApiService.sendInvoice() después de confirmar.
+  - Guarda la factura en InvoiceStore y navega a ReceiptViewScreen.
+  - También muestra el estado de conexión usando apiService.ping().
+
+- lib/screens/invoice_list_screen.dart
+  - Lista todas las facturas guardadas en InvoiceStore.
+  - Cada factura se muestra como tarjeta con fecha, cliente, serie y estado.
+  - Al tocar una factura, abre ReceiptViewScreen con todos los detalles.
+
+- lib/screens/receipt_view_screen.dart
+  - Muestra la información completa del recibo seleccionado.
+  - Incluye datos del emisor, comprobante, cliente, items, total y archivos generados.
+  - También muestra el estado de SUNAT y posibles errores en texto limpio.
+
+- lib/screens/settings_screen.dart
+  - Permite cambiar la URL del backend (por ejemplo, la IP del PC o ngrok).
+  - Esta URL es la que usa SunatApiService para enviar facturas.
+
+7. Backend PHP dentro del proyecto
+
+- send_invoice.php
+  - Recibe POST con JSON que viene de Flutter.
+  - Extrae los datos del request, ejecuta la lógica existente de SUNAT.
+  - Genera XML, firma, zip y usa SOAP para enviar el CPE a SUNAT.
+  - Devuelve JSON con el resultado del envío y rutas de archivos generados.
+
+- ping.php
+  - Responde con JSON simple {"ok": true} para que la app verifique que el backend está accesible.
+
+8. Configuración de red
+
+- Para dispositivo físico:
+  - El backend debe ser accesible en la IP de tu PC, por ejemplo: http://10.114.78.102:8000/send_invoice.php.
+  - El servidor PHP debe arrancar con: php -S 0.0.0.0:8000 -t lib/aplicativoSunatApi/prgs
+  - Asegura el firewall para permitir conexiones entrantes al puerto 8000.
+
+- Para emulador Android (AVD):
+  - Usa http://10.0.2.2:8000/send_invoice.php dentro de la app.
+
+9. Qué hace cada parte
+
+- Flutter:
+  - Presenta formulario y opciones de UI.
+  - Serializa datos a JSON.
+  - Envía datos a send_invoice.php.
+  - Recibe respuesta JSON y la muestra.
+  - Guarda todas las facturas en local.
+
+- PHP backend:
+  - Recibe la factura desde Flutter.
+  - Ejecuta el mismo flujo de SUNAT que ya estaba en aplicativoSunatApi.
+  - Devuelve un resultado estructurado para la app.
+
+10. Detalles importantes
+
+- La app no contiene la lógica SUNAT en Dart, solo la usa como servicio HTTP.
+- Las facturas guardadas son persistentes en SharedPreferences, por lo tanto se ven todas las facturas anteriores.
+- El endpoint final de envíos es `send_invoice.php` y la verificación de conexión usa `ping.php`.
+- La URL del backend se puede actualizar en Ajustes para cualquier IP o túnel.
+- Se implementó manejo de errores de red, timeouts y reintentos para mejorar la fiabilidad.
