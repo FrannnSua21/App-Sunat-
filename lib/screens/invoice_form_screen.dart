@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/sunat_invoice.dart';
 import '../services/sunat_api_service.dart';
 import '../services/invoice_store.dart';
+import 'app_theme.dart';
 import 'receipt_view_screen.dart';
 import 'settings_screen.dart';
 
@@ -19,7 +20,6 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     endpoint: Uri.parse('http://10.114.78.102:8000/send_invoice.php'),
   );
 
-  // Backend URL editable so the app can work from emulator or physical device.
   final _backendUrlController = TextEditingController(
     text: 'http://10.114.78.102:8000/send_invoice.php',
   );
@@ -175,16 +175,28 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
         title: const Text('Confirmar envío'),
         content: const Text('¿Deseas enviar la factura ahora?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('No'),
+            child: const Text(
+              'No',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Sí'),
+            child: const Text(
+              'Sí',
+              style: TextStyle(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),
@@ -316,26 +328,28 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     }
   }
 
+  // ------------------------------------------------------------------
+  // Widgets de presentación (rediseñados)
+  // ------------------------------------------------------------------
+
+  int _cardIndex = 0;
+
   Widget _buildSectionCard({
     required String title,
+    IconData icon = Icons.article_rounded,
     required List<Widget> children,
   }) {
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 12),
-            ...children,
-          ],
-        ),
+    final idx = _cardIndex++;
+    return AppCard(
+      animationIndex: idx,
+      margin: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppSectionTitle(title: title, icon: icon),
+          const SizedBox(height: 14),
+          ...children,
+        ],
       ),
     );
   }
@@ -344,6 +358,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     required TextEditingController controller,
     required String label,
     String? hint,
+    IconData? icon,
     String? Function(String?)? validator,
     TextInputType keyboardType = TextInputType.text,
   }) {
@@ -351,13 +366,10 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
         controller: controller,
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: hint,
-          border: const OutlineInputBorder(),
-        ),
+        decoration: appInputDecoration(label: label, hint: hint, icon: icon),
         validator: validator,
         keyboardType: keyboardType,
+        style: const TextStyle(color: AppColors.textPrimary, fontSize: 14.5),
       ),
     );
   }
@@ -365,24 +377,23 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   Widget _buildDropdown<T>({
     required T value,
     required String label,
+    IconData? icon,
     required List<DropdownMenuItem<T>> items,
     required void Function(T?) onChanged,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
+      child: DropdownButtonFormField<T>(
+        value: value,
+        isExpanded: true,
+        icon: const Icon(
+          Icons.keyboard_arrow_down_rounded,
+          color: AppColors.primary,
         ),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<T>(
-            value: value,
-            isExpanded: true,
-            items: items,
-            onChanged: onChanged,
-          ),
-        ),
+        decoration: appInputDecoration(label: label, icon: icon),
+        items: items,
+        onChanged: onChanged,
+        style: const TextStyle(color: AppColors.textPrimary, fontSize: 14.5),
       ),
     );
   }
@@ -392,42 +403,129 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
       return const SizedBox.shrink();
     }
 
-    return Card(
-      color: _response?.success == true ? Colors.green[50] : Colors.red[50],
-      margin: const EdgeInsets.symmetric(vertical: 12),
-      child: Padding(
+    final bool? success = _response?.success;
+    final Color accent = success == true
+        ? AppColors.success
+        : (success == false ? AppColors.error : AppColors.textMuted);
+    final Color bg = success == true ? AppColors.successBg : AppColors.errorBg;
+
+    return AppFadeIn(
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 6),
         padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: accent.withValues(alpha: 0.25)),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              _response?.success == true ? 'Resultado de SUNAT' : 'Error',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            Row(
+              children: [
+                Icon(
+                  success == true
+                      ? Icons.check_circle_rounded
+                      : Icons.error_rounded,
+                  color: accent,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  success == true ? 'Resultado de SUNAT' : 'Error',
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: accent,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 10),
-            if (_submitMessage != null) Text(_submitMessage!),
+            if (_submitMessage != null)
+              Text(
+                _submitMessage!,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 13.5,
+                ),
+              ),
             if (_response != null) ...[
               const SizedBox(height: 8),
               if (_response!.estado != null)
-                Text('Estado: ${_response!.estado}'),
+                Text(
+                  'Estado: ${_response!.estado}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
               if (_response!.estadoMensaje != null)
-                Text('Mensaje: ${_response!.estadoMensaje}'),
+                Text(
+                  'Mensaje: ${_response!.estadoMensaje}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
               if (_response!.descripcion != null &&
                   _response!.descripcion!.isNotEmpty)
-                Text('Descripción: ${_response!.descripcion}'),
+                Text(
+                  'Descripción: ${_response!.descripcion}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
               if (_response!.nota != null && _response!.nota!.isNotEmpty)
-                Text('Nota: ${_response!.nota}'),
+                Text(
+                  'Nota: ${_response!.nota}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
               if (_response!.mensajeError != null &&
                   _response!.mensajeError!.isNotEmpty)
-                Text('Error: ${_response!.mensajeError}'),
+                Text(
+                  'Error: ${_response!.mensajeError}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
               if (_response!.xmlFile != null)
-                Text('XML: ${_response!.xmlFile}'),
+                Text(
+                  'XML: ${_response!.xmlFile}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
               if (_response!.zipFile != null)
-                Text('ZIP: ${_response!.zipFile}'),
+                Text(
+                  'ZIP: ${_response!.zipFile}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
               if (_response!.cdrZipFile != null)
-                Text('CDR ZIP: ${_response!.cdrZipFile}'),
+                Text(
+                  'CDR ZIP: ${_response!.cdrZipFile}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
               if (_response!.cdrXmlFile != null)
-                Text('CDR XML: ${_response!.cdrXmlFile}'),
+                Text(
+                  'CDR XML: ${_response!.cdrXmlFile}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
             ],
           ],
         ),
@@ -437,403 +535,492 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('SUNAT Invoice Mobile')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              // Header: logo and connection status (backend settings are in Settings tab)
-              Card(
-                margin: const EdgeInsets.symmetric(vertical: 8),
-                elevation: 2,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 28,
-                        backgroundColor: Colors.deepPurple,
-                        child: const Icon(
-                          Icons.receipt_long,
-                          color: Colors.white,
-                          size: 30,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Api SUNAT franco rojas',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              _connectionMessage ?? 'Comprobando conexión...',
-                              style: TextStyle(
-                                color: _connectionMessage == 'Conexión OK'
-                                    ? Colors.green
-                                    : Colors.red,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      TextButton.icon(
-                        icon: const Icon(Icons.settings),
-                        label: const Text('Ajustes'),
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const SettingsScreen(),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+    _cardIndex = 0; // reinicia el contador de animaciones en cada build
+    final connOk = _connectionMessage == 'Conexión OK';
 
-              // Datos del emisor
-              _buildSectionCard(
-                title: 'Datos del emisor',
-                children: [
-                  _buildDropdown<String>(
-                    value: _emisorTipodoc,
-                    label: 'Tipo de documento del emisor',
-                    items: const [
-                      DropdownMenuItem(value: '6', child: Text('RUC')),
-                      DropdownMenuItem(value: '1', child: Text('DNI')),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _emisorTipodoc = value);
-                      }
-                    },
-                  ),
-                  _buildTextField(
-                    controller: _emisorRucController,
-                    label: 'N° RUC',
-                    validator: (value) =>
-                        value?.isEmpty == true ? 'Requerido' : null,
-                    keyboardType: TextInputType.number,
-                  ),
-                  _buildTextField(
-                    controller: _emisorRazonSocialController,
-                    label: 'Razón social',
-                    validator: (value) =>
-                        value?.isEmpty == true ? 'Requerido' : null,
-                  ),
-                  _buildTextField(
-                    controller: _emisorNombreComercialController,
-                    label: 'Nombre comercial',
-                  ),
-                  _buildTextField(
-                    controller: _emisorDireccionController,
-                    label: 'Dirección',
-                  ),
-                  _buildTextField(
-                    controller: _emisorUbigeoController,
-                    label: 'Ubigeo',
-                    validator: (value) =>
-                        value?.isEmpty == true ? 'Requerido' : null,
-                    keyboardType: TextInputType.number,
-                  ),
-                  _buildTextField(
-                    controller: _emisorDepartamentoController,
-                    label: 'Departamento',
-                  ),
-                  _buildTextField(
-                    controller: _emisorProvinciaController,
-                    label: 'Provincia',
-                  ),
-                  _buildTextField(
-                    controller: _emisorDistritoController,
-                    label: 'Distrito',
-                  ),
-                  _buildTextField(
-                    controller: _emisorUsuarioController,
-                    label: 'Usuario secundario',
-                  ),
-                  _buildTextField(
-                    controller: _emisorClaveController,
-                    label: 'Clave usuario secundario',
-                  ),
-                ],
-              ),
-              _buildSectionCard(
-                title: 'Datos del cliente',
-                children: [
-                  _buildDropdown<String>(
-                    value: _clienteTipodoc,
-                    label: 'Tipo de documento del cliente',
-                    items: const [
-                      DropdownMenuItem(value: '6', child: Text('RUC')),
-                      DropdownMenuItem(value: '1', child: Text('DNI')),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _clienteTipodoc = value);
-                      }
-                    },
-                  ),
-                  _buildTextField(
-                    controller: _clienteRucController,
-                    label: 'N° documento',
-                    validator: (value) =>
-                        value?.isEmpty == true ? 'Requerido' : null,
-                    keyboardType: TextInputType.number,
-                  ),
-                  _buildTextField(
-                    controller: _clienteRazonSocialController,
-                    label: 'Razón social',
-                    validator: (value) =>
-                        value?.isEmpty == true ? 'Requerido' : null,
-                  ),
-                  _buildTextField(
-                    controller: _clienteDireccionController,
-                    label: 'Dirección',
-                  ),
-                ],
-              ),
-              _buildSectionCard(
-                title: 'Datos del comprobante',
-                children: [
-                  _buildDropdown<String>(
-                    value: _comprobanteTipodoc,
-                    label: 'Tipo de comprobante',
-                    items: const [
-                      DropdownMenuItem(
-                        value: '01',
-                        child: Text('Factura (01)'),
-                      ),
-                      DropdownMenuItem(value: '03', child: Text('Boleta (03)')),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _comprobanteTipodoc = value);
-                      }
-                    },
-                  ),
-                  _buildTextField(
-                    controller: _serieController,
-                    label: 'Serie',
-                    validator: (value) =>
-                        value?.isEmpty == true ? 'Requerido' : null,
-                  ),
-                  _buildTextField(
-                    controller: _correlativoController,
-                    label: 'Correlativo',
-                    validator: (value) =>
-                        value?.isEmpty == true ? 'Requerido' : null,
-                    keyboardType: TextInputType.number,
-                  ),
-                  _buildTextField(
-                    controller: _fechaEmisionController,
-                    label: 'Fecha emisión',
-                    keyboardType: TextInputType.datetime,
-                  ),
-                  _buildTextField(
-                    controller: _horaController,
-                    label: 'Hora emisión',
-                    keyboardType: TextInputType.datetime,
-                  ),
-                  _buildTextField(
-                    controller: _fechaVencimientoController,
-                    label: 'Fecha vencimiento',
-                    keyboardType: TextInputType.datetime,
-                  ),
-                  _buildDropdown<String>(
-                    value: _comprobanteMoneda,
-                    label: 'Moneda',
-                    items: const [
-                      DropdownMenuItem(value: 'PEN', child: Text('PEN')),
-                      DropdownMenuItem(value: 'USD', child: Text('USD')),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _comprobanteMoneda = value);
-                      }
-                    },
-                  ),
-                  _buildDropdown<String>(
-                    value: _comprobanteFormaPago,
-                    label: 'Forma de pago',
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'Contado',
-                        child: Text('Contado'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'Credito',
-                        child: Text('Crédito'),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _comprobanteFormaPago = value);
-                      }
-                    },
-                  ),
-                  if (_comprobanteFormaPago == 'Credito')
-                    _buildTextField(
-                      controller: _montoPendienteController,
-                      label: 'Monto pendiente',
-                      keyboardType: TextInputType.number,
-                    ),
-                ],
-              ),
-              _buildSectionCard(
-                title: 'Detalle del ítem',
-                children: [
-                  _buildTextField(
-                    controller: _detalleCodigoController,
-                    label: 'Código',
-                  ),
-                  _buildTextField(
-                    controller: _detalleDescripcionController,
-                    label: 'Descripción',
-                  ),
-                  _buildTextField(
-                    controller: _detalleCantidadController,
-                    label: 'Cantidad',
-                    keyboardType: TextInputType.number,
-                  ),
-                  _buildTextField(
-                    controller: _detallePrecioController,
-                    label: 'Precio unitario',
-                    keyboardType: TextInputType.number,
-                  ),
-                  _buildTextField(
-                    controller: _detalleValorController,
-                    label: 'Valor unitario',
-                    keyboardType: TextInputType.number,
-                  ),
-                  _buildTextField(
-                    controller: _detalleIgvController,
-                    label: 'IGV',
-                    keyboardType: TextInputType.number,
-                  ),
-                  _buildDropdown<String>(
-                    value: _detalleTipoPrecio,
-                    label: 'Tipo de precio',
-                    items: const [
-                      DropdownMenuItem(
-                        value: '01',
-                        child: Text('Precio incluyendo IGV'),
-                      ),
-                      DropdownMenuItem(
-                        value: '02',
-                        child: Text('Precio sin IGV'),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _detalleTipoPrecio = value);
-                      }
-                    },
-                  ),
-                  _buildTextField(
-                    controller: _detallePorcentajeIgvController,
-                    label: 'Porcentaje IGV',
-                    keyboardType: TextInputType.number,
-                  ),
-                  _buildTextField(
-                    controller: _detalleUnidadController,
-                    label: 'Unidad',
-                  ),
-                  _buildDropdown<String>(
-                    value: _detalleBolsaPlastica,
-                    label: 'Bolsa plástica',
-                    items: const [
-                      DropdownMenuItem(value: 'NO', child: Text('NO')),
-                      DropdownMenuItem(value: 'SI', child: Text('SI')),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _detalleBolsaPlastica = value);
-                      }
-                    },
-                  ),
-                  _buildTextField(
-                    controller: _detalleTotalBolsasController,
-                    label: 'Total impuesto bolsas',
-                    keyboardType: TextInputType.number,
-                  ),
-                  _buildDropdown<String>(
-                    value: _detalleTipoAfectacionIgv,
-                    label: 'Tipo afectación IGV',
-                    items: const [
-                      DropdownMenuItem(
-                        value: '10',
-                        child: Text('10 - Gravada'),
-                      ),
-                      DropdownMenuItem(
-                        value: '20',
-                        child: Text('20 - Exonerada'),
-                      ),
-                      DropdownMenuItem(
-                        value: '30',
-                        child: Text('30 - Inafecta'),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _detalleTipoAfectacionIgv = value);
-                      }
-                    },
-                  ),
-                  _buildTextField(
-                    controller: _detalleCodigoTipoTributoController,
-                    label: 'Código del tributo',
-                    keyboardType: TextInputType.text,
-                  ),
-                  _buildTextField(
-                    controller: _detalleTipoTributoController,
-                    label: 'Tipo de tributo',
-                    keyboardType: TextInputType.text,
-                  ),
-                  _buildTextField(
-                    controller: _detalleNombreTributoController,
-                    label: 'Nombre del tributo',
-                    keyboardType: TextInputType.text,
-                  ),
-                ],
-              ),
-              _buildResponseCard(),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  icon: _isSubmitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.send),
-                  label: Text(_isSubmitting ? 'Enviando...' : 'Enviar a SUNAT'),
-                  onPressed: _isSubmitting ? null : _sendInvoice,
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            AppGradientHeader(
+              title: 'Nueva factura',
+              subtitle: 'Api SUNAT franco rojas',
+              leading: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.receipt_long_rounded,
+                  color: Colors.white,
+                  size: 24,
                 ),
               ),
-              const SizedBox(height: 24),
-              Text(
-                'Backend / API: ${_apiService.endpoint}',
-                style: const TextStyle(fontSize: 12, color: Colors.black54),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.settings_rounded, color: Colors.white),
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                    );
+                  },
+                ),
+              ],
+              height: 128,
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    children: [
+                      // Estado de conexión
+                      AppFadeIn(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          margin: const EdgeInsets.only(bottom: 14),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                            boxShadow: AppShadows.soft,
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Row(
+                            children: [
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 300),
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: connOk
+                                      ? AppColors.success
+                                      : AppColors.warning,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color:
+                                          (connOk
+                                                  ? AppColors.success
+                                                  : AppColors.warning)
+                                              .withValues(alpha: 0.5),
+                                      blurRadius: 6,
+                                      spreadRadius: 1,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  _connectionMessage ??
+                                      'Comprobando conexión...',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: connOk
+                                        ? AppColors.success
+                                        : AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      // Datos del emisor
+                      _buildSectionCard(
+                        title: 'Datos del emisor',
+                        icon: Icons.apartment_rounded,
+                        children: [
+                          _buildDropdown<String>(
+                            value: _emisorTipodoc,
+                            label: 'Tipo de documento del emisor',
+                            icon: Icons.badge_rounded,
+                            items: const [
+                              DropdownMenuItem(value: '6', child: Text('RUC')),
+                              DropdownMenuItem(value: '1', child: Text('DNI')),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() => _emisorTipodoc = value);
+                              }
+                            },
+                          ),
+                          _buildTextField(
+                            controller: _emisorRucController,
+                            label: 'N° RUC',
+                            icon: Icons.numbers_rounded,
+                            validator: (value) =>
+                                value?.isEmpty == true ? 'Requerido' : null,
+                            keyboardType: TextInputType.number,
+                          ),
+                          _buildTextField(
+                            controller: _emisorRazonSocialController,
+                            label: 'Razón social',
+                            icon: Icons.business_rounded,
+                            validator: (value) =>
+                                value?.isEmpty == true ? 'Requerido' : null,
+                          ),
+                          _buildTextField(
+                            controller: _emisorNombreComercialController,
+                            label: 'Nombre comercial',
+                            icon: Icons.storefront_rounded,
+                          ),
+                          _buildTextField(
+                            controller: _emisorDireccionController,
+                            label: 'Dirección',
+                            icon: Icons.location_on_rounded,
+                          ),
+                          _buildTextField(
+                            controller: _emisorUbigeoController,
+                            label: 'Ubigeo',
+                            icon: Icons.map_rounded,
+                            validator: (value) =>
+                                value?.isEmpty == true ? 'Requerido' : null,
+                            keyboardType: TextInputType.number,
+                          ),
+                          _buildTextField(
+                            controller: _emisorDepartamentoController,
+                            label: 'Departamento',
+                            icon: Icons.terrain_rounded,
+                          ),
+                          _buildTextField(
+                            controller: _emisorProvinciaController,
+                            label: 'Provincia',
+                            icon: Icons.location_city_rounded,
+                          ),
+                          _buildTextField(
+                            controller: _emisorDistritoController,
+                            label: 'Distrito',
+                            icon: Icons.home_work_rounded,
+                          ),
+                          _buildTextField(
+                            controller: _emisorUsuarioController,
+                            label: 'Usuario secundario',
+                            icon: Icons.person_rounded,
+                          ),
+                          _buildTextField(
+                            controller: _emisorClaveController,
+                            label: 'Clave usuario secundario',
+                            icon: Icons.lock_rounded,
+                          ),
+                        ],
+                      ),
+                      _buildSectionCard(
+                        title: 'Datos del cliente',
+                        icon: Icons.person_pin_rounded,
+                        children: [
+                          _buildDropdown<String>(
+                            value: _clienteTipodoc,
+                            label: 'Tipo de documento del cliente',
+                            icon: Icons.badge_rounded,
+                            items: const [
+                              DropdownMenuItem(value: '6', child: Text('RUC')),
+                              DropdownMenuItem(value: '1', child: Text('DNI')),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() => _clienteTipodoc = value);
+                              }
+                            },
+                          ),
+                          _buildTextField(
+                            controller: _clienteRucController,
+                            label: 'N° documento',
+                            icon: Icons.numbers_rounded,
+                            validator: (value) =>
+                                value?.isEmpty == true ? 'Requerido' : null,
+                            keyboardType: TextInputType.number,
+                          ),
+                          _buildTextField(
+                            controller: _clienteRazonSocialController,
+                            label: 'Razón social',
+                            icon: Icons.business_rounded,
+                            validator: (value) =>
+                                value?.isEmpty == true ? 'Requerido' : null,
+                          ),
+                          _buildTextField(
+                            controller: _clienteDireccionController,
+                            label: 'Dirección',
+                            icon: Icons.location_on_rounded,
+                          ),
+                        ],
+                      ),
+                      _buildSectionCard(
+                        title: 'Datos del comprobante',
+                        icon: Icons.description_rounded,
+                        children: [
+                          _buildDropdown<String>(
+                            value: _comprobanteTipodoc,
+                            label: 'Tipo de comprobante',
+                            icon: Icons.article_rounded,
+                            items: const [
+                              DropdownMenuItem(
+                                value: '01',
+                                child: Text('Factura (01)'),
+                              ),
+                              DropdownMenuItem(
+                                value: '03',
+                                child: Text('Boleta (03)'),
+                              ),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() => _comprobanteTipodoc = value);
+                              }
+                            },
+                          ),
+                          _buildTextField(
+                            controller: _serieController,
+                            label: 'Serie',
+                            icon: Icons.tag_rounded,
+                            validator: (value) =>
+                                value?.isEmpty == true ? 'Requerido' : null,
+                          ),
+                          _buildTextField(
+                            controller: _correlativoController,
+                            label: 'Correlativo',
+                            icon: Icons.pin_rounded,
+                            validator: (value) =>
+                                value?.isEmpty == true ? 'Requerido' : null,
+                            keyboardType: TextInputType.number,
+                          ),
+                          _buildTextField(
+                            controller: _fechaEmisionController,
+                            label: 'Fecha emisión',
+                            icon: Icons.calendar_today_rounded,
+                            keyboardType: TextInputType.datetime,
+                          ),
+                          _buildTextField(
+                            controller: _horaController,
+                            label: 'Hora emisión',
+                            icon: Icons.access_time_rounded,
+                            keyboardType: TextInputType.datetime,
+                          ),
+                          _buildTextField(
+                            controller: _fechaVencimientoController,
+                            label: 'Fecha vencimiento',
+                            icon: Icons.event_busy_rounded,
+                            keyboardType: TextInputType.datetime,
+                          ),
+                          _buildDropdown<String>(
+                            value: _comprobanteMoneda,
+                            label: 'Moneda',
+                            icon: Icons.attach_money_rounded,
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'PEN',
+                                child: Text('PEN'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'USD',
+                                child: Text('USD'),
+                              ),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() => _comprobanteMoneda = value);
+                              }
+                            },
+                          ),
+                          _buildDropdown<String>(
+                            value: _comprobanteFormaPago,
+                            label: 'Forma de pago',
+                            icon: Icons.payments_rounded,
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'Contado',
+                                child: Text('Contado'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'Credito',
+                                child: Text('Crédito'),
+                              ),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() => _comprobanteFormaPago = value);
+                              }
+                            },
+                          ),
+                          if (_comprobanteFormaPago == 'Credito')
+                            _buildTextField(
+                              controller: _montoPendienteController,
+                              label: 'Monto pendiente',
+                              icon: Icons.hourglass_bottom_rounded,
+                              keyboardType: TextInputType.number,
+                            ),
+                        ],
+                      ),
+                      _buildSectionCard(
+                        title: 'Detalle del ítem',
+                        icon: Icons.inventory_2_rounded,
+                        children: [
+                          _buildTextField(
+                            controller: _detalleCodigoController,
+                            label: 'Código',
+                            icon: Icons.qr_code_rounded,
+                          ),
+                          _buildTextField(
+                            controller: _detalleDescripcionController,
+                            label: 'Descripción',
+                            icon: Icons.short_text_rounded,
+                          ),
+                          _buildTextField(
+                            controller: _detalleCantidadController,
+                            label: 'Cantidad',
+                            icon: Icons.format_list_numbered_rounded,
+                            keyboardType: TextInputType.number,
+                          ),
+                          _buildTextField(
+                            controller: _detallePrecioController,
+                            label: 'Precio unitario',
+                            icon: Icons.sell_rounded,
+                            keyboardType: TextInputType.number,
+                          ),
+                          _buildTextField(
+                            controller: _detalleValorController,
+                            label: 'Valor unitario',
+                            icon: Icons.price_change_rounded,
+                            keyboardType: TextInputType.number,
+                          ),
+                          _buildTextField(
+                            controller: _detalleIgvController,
+                            label: 'IGV',
+                            icon: Icons.percent_rounded,
+                            keyboardType: TextInputType.number,
+                          ),
+                          _buildDropdown<String>(
+                            value: _detalleTipoPrecio,
+                            label: 'Tipo de precio',
+                            icon: Icons.local_offer_rounded,
+                            items: const [
+                              DropdownMenuItem(
+                                value: '01',
+                                child: Text('Precio incluyendo IGV'),
+                              ),
+                              DropdownMenuItem(
+                                value: '02',
+                                child: Text('Precio sin IGV'),
+                              ),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() => _detalleTipoPrecio = value);
+                              }
+                            },
+                          ),
+                          _buildTextField(
+                            controller: _detallePorcentajeIgvController,
+                            label: 'Porcentaje IGV',
+                            icon: Icons.percent_rounded,
+                            keyboardType: TextInputType.number,
+                          ),
+                          _buildTextField(
+                            controller: _detalleUnidadController,
+                            label: 'Unidad',
+                            icon: Icons.straighten_rounded,
+                          ),
+                          _buildDropdown<String>(
+                            value: _detalleBolsaPlastica,
+                            label: 'Bolsa plástica',
+                            icon: Icons.shopping_bag_rounded,
+                            items: const [
+                              DropdownMenuItem(value: 'NO', child: Text('NO')),
+                              DropdownMenuItem(value: 'SI', child: Text('SI')),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() => _detalleBolsaPlastica = value);
+                              }
+                            },
+                          ),
+                          _buildTextField(
+                            controller: _detalleTotalBolsasController,
+                            label: 'Total impuesto bolsas',
+                            icon: Icons.shopping_bag_outlined,
+                            keyboardType: TextInputType.number,
+                          ),
+                          _buildDropdown<String>(
+                            value: _detalleTipoAfectacionIgv,
+                            label: 'Tipo afectación IGV',
+                            icon: Icons.rule_rounded,
+                            items: const [
+                              DropdownMenuItem(
+                                value: '10',
+                                child: Text('10 - Gravada'),
+                              ),
+                              DropdownMenuItem(
+                                value: '20',
+                                child: Text('20 - Exonerada'),
+                              ),
+                              DropdownMenuItem(
+                                value: '30',
+                                child: Text('30 - Inafecta'),
+                              ),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(
+                                  () => _detalleTipoAfectacionIgv = value,
+                                );
+                              }
+                            },
+                          ),
+                          _buildTextField(
+                            controller: _detalleCodigoTipoTributoController,
+                            label: 'Código del tributo',
+                            icon: Icons.confirmation_number_rounded,
+                            keyboardType: TextInputType.text,
+                          ),
+                          _buildTextField(
+                            controller: _detalleTipoTributoController,
+                            label: 'Tipo de tributo',
+                            icon: Icons.category_rounded,
+                            keyboardType: TextInputType.text,
+                          ),
+                          _buildTextField(
+                            controller: _detalleNombreTributoController,
+                            label: 'Nombre del tributo',
+                            icon: Icons.label_rounded,
+                            keyboardType: TextInputType.text,
+                          ),
+                        ],
+                      ),
+                      _buildResponseCard(),
+                      const SizedBox(height: 8),
+                      AppGradientButton(
+                        label: _isSubmitting ? 'Enviando...' : 'Enviar a SUNAT',
+                        icon: Icons.send_rounded,
+                        gradient: AppGradients.accent,
+                        shadow: AppShadows.accentButton,
+                        loading: _isSubmitting,
+                        onPressed: _isSubmitting ? null : _sendInvoice,
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        'Backend / API: ${_apiService.endpoint}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
