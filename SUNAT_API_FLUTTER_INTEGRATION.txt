@@ -171,3 +171,6 @@ Con conexión automática, cada guardado se sincroniza con /history.php y se rev
 - El endpoint final de envíos es `send_invoice.php` y la verificación de conexión usa `ping.php`.
 - La URL del backend se puede actualizar en Ajustes para cualquier IP o túnel.
 - Las comprobaciones automáticas de conexión solo consultan ping.php.
+
+
+winfrl
