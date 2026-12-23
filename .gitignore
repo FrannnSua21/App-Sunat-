@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Historial compartido local (fuera de build/web)
+/.sunat-local/

@@ -1,11 +1,11 @@
 {
-    "name": "aplication_sunat",
-    "short_name": "aplication_sunat",
+    "name": "Comprobantes SUNAT",
+    "short_name": "Comprobantes SUNAT",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F5F6FF",
+    "theme_color": "#4944CE",
+    "description": "Crea y consulta facturas y boletas electrónicas.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

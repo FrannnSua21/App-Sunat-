@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+
 import 'dart:async';
 import 'package:http/http.dart' as http;
 import '../models/sunat_invoice.dart';
@@ -14,62 +14,43 @@ class SunatApiService {
     this.timeout = const Duration(seconds: 120),
   });
 
-  /// Permite actualizar la URL del endpoint en tiempo de ejecución.
-  void updateEndpoint(Uri newEndpoint) {
-    endpoint = newEndpoint;
-  }
-
-  /// Envía la factura. Implementa reintentos simples con backoff para fallos de red/timeout.
+  // No repetir un POST sin saber si el servidor ya lo procesó.
   Future<SunatInvoiceResponse> sendInvoice(SunatInvoiceRequest request) async {
-    const int maxAttempts = 3;
-    for (int attempt = 0; attempt < maxAttempts; attempt++) {
-      try {
-        final response = await http
-            .post(
-              endpoint,
-              headers: {'Content-Type': 'application/json; charset=utf-8'},
-              body: jsonEncode(request.toJson()),
-            )
-            .timeout(timeout);
-
-        if (response.statusCode == 200) {
-          final body = jsonDecode(response.body);
-          if (body is Map<String, dynamic>) {
-            return SunatInvoiceResponse.fromJson(body);
-          }
-          throw StateError('Esperaba un objeto JSON en la respuesta de SUNAT.');
-        }
-
+    try {
+      final response = await http
+          .post(
+            endpoint,
+            headers: {'Content-Type': 'application/json; charset=utf-8'},
+            body: jsonEncode(request.toJson()),
+          )
+          .timeout(timeout);
+      if (response.statusCode != 200) {
         throw HttpException(
-          'Solicitud fallida: ${response.statusCode} - ${response.body}',
+          'El servidor respondió con HTTP ${response.statusCode}. Verifica el estado del comprobante antes de reenviar.',
         );
-      } on TimeoutException catch (e) {
-        if (attempt == maxAttempts - 1) {
-          throw HttpException(
-            'Timeout connecting to backend: ${e.message ?? "operation timed out"}',
-          );
-        }
-        // Backoff antes del siguiente intento
-        await Future.delayed(Duration(seconds: 2 * (attempt + 1)));
-        continue;
-      } on SocketException catch (e) {
-        if (attempt == maxAttempts - 1) {
-          throw HttpException('Network error: ${e.message}');
-        }
-        await Future.delayed(Duration(seconds: 2 * (attempt + 1)));
-        continue;
-      } catch (e) {
-        // Errores no recuperables
-        throw HttpException('Error inesperado: $e');
       }
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
+      if (data is! Map<String, dynamic> || !data.containsKey('success')) {
+        throw const FormatException();
+      }
+      return SunatInvoiceResponse.fromJson(data);
+    } on TimeoutException {
+      throw HttpException(
+        'El servidor tardó demasiado. Verifica el estado antes de reenviar.',
+      );
+    } on FormatException {
+      throw HttpException(
+        'Respuesta no válida. Revisa la URL en Ajustes y comprueba el estado antes de reenviar.',
+      );
+    } on http.ClientException {
+      throw HttpException(
+        'No se pudo confirmar el envío. Prueba la conexión en Ajustes y verifica el estado antes de reenviar.',
+      );
     }
-    throw HttpException(
-      'No se pudo conectar con el backend tras varios intentos.',
-    );
   }
 
   /// Simple ping to check connectivity to backend (expects JSON {ok:true}).
-  Future<bool> ping() async {
+  Future<bool> ping({Duration timeout = const Duration(seconds: 8)}) async {
     try {
       final pingUri = endpoint.replace(
         path: endpoint.path.contains('send_invoice.php')
@@ -79,9 +60,7 @@ class SunatApiService {
               )
             : 'ping.php',
       );
-      final response = await http
-          .get(pingUri)
-          .timeout(const Duration(seconds: 8));
+      final response = await http.get(pingUri).timeout(timeout);
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body);
         if (body is Map && body['ok'] == true) return true;

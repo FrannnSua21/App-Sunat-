@@ -27,7 +27,7 @@ Flujo principal:
 2) Flutter crea un objeto SunatInvoiceRequest.
 3) SunatInvoiceRequest se convierte a JSON usando request.toJson().
 4) SunatApiService envía ese JSON a la URL del backend, normalmente algo como:
-   http://<IP_PC>:8000/send_invoice.php
+   http://127.0.0.1:8000/send_invoice.php
 5) El backend PHP recibe el JSON en send_invoice.php, usa la lógica de aplicativoSunatApi para generar la factura, firmarla, enviarla a SUNAT y devolver un JSON estructurado.
 6) Flutter recibe el JSON de respuesta y lo transforma a SunatInvoiceResponse.
 7) Si el envío fue exitoso, la app guarda el recibo en el historial local y muestra la vista detallada.
@@ -45,13 +45,12 @@ Archivo: lib/services/sunat_api_service.dart
   - Realiza POST a endpoint con header Content-Type: application/json.
   - Serializa el request con request.toJson() y jsonEncode().
   - Si el backend responde 200, crea SunatInvoiceResponse desde JSON.
-  - Implementa reintentos automáticos (hasta 3 intentos) con backoff para errores de red o timeout.
-  - Maneja TimeoutException, SocketException y otros errores HTTP.
+  - Si falla la conexión, comprueba el estado antes de reenviar. La app no repite el POST.
 
 - ping():
   - Cambia la ruta de send_invoice.php a ping.php y hace un GET.
   - Espera un JSON {"ok": true} para considerar la conexión válida.
-  - Se usa para verificar conectividad antes de enviar facturas.
+  - Se usa en Ajustes para verificar la conexión con PHP.
 
 4. Modelo de datos y serialización
 
@@ -87,21 +86,20 @@ Archivo: lib/models/sunat_invoice.dart
 Archivo: lib/services/invoice_store.dart
 
 - InvoiceStore es un singleton que mantiene el historial de facturas.
-- El historial se guarda en SharedPreferences bajo la clave saved_invoices.
+- Cada dispositivo mantiene una copia local en SharedPreferences bajo saved_invoices, junto con las entradas pendientes y la última posición leída.
 - loadEntries(): carga las facturas guardadas al iniciar la app.
-- addEntry(request, response): agrega una factura nueva, la guarda y notifica a la UI.
-- clear(): borra todas las facturas guardadas y actualiza el almacenamiento.
+- addEntry(entry): agrega una factura nueva, la guarda y notifica a la UI.
+- clear() elimina solo la copia local y sus cambios pendientes. No borra el historial de la laptop ni de otros clientes.
 
-Esto permite que todas las facturas enviadas se mantengan incluso después de cerrar y volver a abrir la app.
+Con conexión automática, cada guardado se sincroniza con /history.php y se revisan las novedades cada cinco segundos mientras la app está activa. El servidor local usa PDO SQLite y mantiene los registros en .sunat-local/history.sqlite fuera de la raíz web. No compartas ese archivo. El historial antiguo se importa al abrir la versión actualizada en cada dispositivo. Los reintentos no emiten comprobantes.
 
 6. UI y flujo de navegación
 
 - lib/main.dart
-  - Inicializa Flutter y carga los datos guardados con InvoiceStore().loadEntries().
-  - Muestra la pantalla Splash y luego HomeShell.
+  - Abre HomeShell, que carga el historial local.
 
 - lib/screens/home_shell.dart
-  - Bar de pestañas con tres secciones: Crear, Facturas, Ajustes.
+  - Bar de pestañas con tres secciones: Inicio, Crear, Ajustes.
 
 - lib/screens/invoice_form_screen.dart
   - Pantalla principal para crear y enviar facturas.
@@ -109,7 +107,6 @@ Esto permite que todas las facturas enviadas se mantengan incluso después de ce
   - Al presionar enviar, muestra un modal de confirmación.
   - Llama a SunatApiService.sendInvoice() después de confirmar.
   - Guarda la factura en InvoiceStore y navega a ReceiptViewScreen.
-  - También muestra el estado de conexión usando apiService.ping().
 
 - lib/screens/invoice_list_screen.dart
   - Lista todas las facturas guardadas en InvoiceStore.
@@ -138,13 +135,20 @@ Esto permite que todas las facturas enviadas se mantengan incluso después de ce
 
 8. Configuración de red
 
-- Para dispositivo físico:
-  - El backend debe ser accesible en la IP de tu PC, por ejemplo: http://10.114.78.102:8000/send_invoice.php.
-  - El servidor PHP debe arrancar con: php -S 0.0.0.0:8000 -t lib/aplicativoSunatApi/prgs
-  - Asegura el firewall para permitir conexiones entrantes al puerto 8000.
+- Chrome y Android físico por USB en Windows
+  1. Abre Iniciar-SUNAT.cmd desde la carpeta del proyecto. Deja la ventana abierta.
+     El servidor usa únicamente 127.0.0.1 en el puerto 8000. No requiere abrir el firewall.
+  2. Chrome abre http://127.0.0.1:8000/. El historial del navegador depende de la dirección y el puerto.
+  3. Conecta un solo teléfono con cable de datos, activa la depuración USB y autoriza tu PC.
+     El iniciador comprueba el enlace ADB cada cuatro segundos y lo restablece al reconectar.
+     Puedes abrir la misma URL en Chrome de Android o instalar la app actualizada.
+  4. Ajustes muestra la URL de envío y permite copiarla. Si tenías una dirección personalizada,
+     selecciona Usar conexión automática para volver a la dirección local.
+  5. Para detener el servidor iniciado en la ventana, pulsa Ctrl+C.
 
-- Para emulador Android (AVD):
-  - Usa http://10.0.2.2:8000/send_invoice.php dentro de la app.
+- Requiere PHP, Flutter y las herramientas de Android SDK para el enlace USB.
+- Tras modificar Flutter, regenera la web con flutter build web y actualiza la app Android.
+- El iniciador sirve la carpeta build/web y solo las rutas PHP necesarias. Usa datos de prueba.
 
 9. Qué hace cada parte
 
@@ -153,7 +157,7 @@ Esto permite que todas las facturas enviadas se mantengan incluso después de ce
   - Serializa datos a JSON.
   - Envía datos a send_invoice.php.
   - Recibe respuesta JSON y la muestra.
-  - Guarda todas las facturas en local.
+  - Guarda una copia local y sincroniza el historial con el servidor local.
 
 - PHP backend:
   - Recibe la factura desde Flutter.
@@ -166,4 +170,4 @@ Esto permite que todas las facturas enviadas se mantengan incluso después de ce
 - Las facturas guardadas son persistentes en SharedPreferences, por lo tanto se ven todas las facturas anteriores.
 - El endpoint final de envíos es `send_invoice.php` y la verificación de conexión usa `ping.php`.
 - La URL del backend se puede actualizar en Ajustes para cualquier IP o túnel.
-- Se implementó manejo de errores de red, timeouts y reintentos para mejorar la fiabilidad.
+- Las comprobaciones automáticas de conexión solo consultan ping.php.

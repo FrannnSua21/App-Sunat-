@@ -1,203 +1,235 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../services/invoice_store.dart';
 import '../services/sunat_api_service.dart';
 import 'app_theme.dart';
-import 'invoice_list_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
-
+  const SettingsScreen({super.key, required this.active});
+  final bool active;
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
-  final _backendController = TextEditingController();
-  final _apiService = SunatApiService(
-    endpoint: Uri.parse('http://10.114.78.102:8000/send_invoice.php'),
-  );
-  bool _testing = false;
-  String? _msg;
-  bool? _lastOk; // null = sin probar, true/false = resultado
+class _SettingsScreenState extends State<SettingsScreen>
+    with WidgetsBindingObserver {
+  final store = InvoiceStore();
+  late final controller = TextEditingController(text: store.endpoint);
+  late bool manual = !store.automatic;
+  bool saving = false, checking = false;
+  bool? online;
+  String? error;
+  Timer? retry;
+  int generation = 0;
 
   @override
   void initState() {
     super.initState();
-    _backendController.text = 'http://10.114.78.102:8000/send_invoice.php';
+    WidgetsBinding.instance.addObserver(this);
+    if (widget.active) check();
   }
 
   @override
-  void dispose() {
-    _backendController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _test() async {
-    setState(() {
-      _testing = true;
-      _msg = null;
-    });
-    try {
-      final uri = Uri.parse(_backendController.text.trim());
-      _apiService.updateEndpoint(uri);
-      final ok = await _apiService.ping();
-      setState(() {
-        _msg = ok ? 'Conexión OK' : 'No se pudo conectar';
-        _lastOk = ok;
-      });
-    } catch (e) {
-      setState(() {
-        _msg = 'Error: $e';
-        _lastOk = false;
-      });
-    } finally {
-      setState(() {
-        _testing = false;
-      });
+  void didUpdateWidget(SettingsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active != oldWidget.active) {
+      if (widget.active) {
+        check();
+      } else {
+        cancelCheck();
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            AppGradientHeader(
-              title: 'Ajustes',
-              subtitle: 'Configura la conexión con tu backend',
-              leading: Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(Icons.tune_rounded, color: Colors.white),
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
-                children: [
-                  AppCard(
-                    animationIndex: 0,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const AppSectionTitle(
-                          title: 'Backend / API',
-                          icon: Icons.dns_rounded,
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _backendController,
-                          decoration: appInputDecoration(
-                            label: 'Backend URL',
-                            hint: 'http://host:puerto/send_invoice.php',
-                            icon: Icons.link_rounded,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: AppGradientButton(
-                                label: _testing ? 'Probando...' : 'Probar',
-                                icon: Icons.wifi_tethering_rounded,
-                                loading: _testing,
-                                onPressed: _testing ? null : _test,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: AppGradientButton(
-                                label: 'Guardar',
-                                icon: Icons.save_rounded,
-                                gradient: AppGradients.accent,
-                                shadow: AppShadows.accentButton,
-                                onPressed: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      behavior: SnackBarBehavior.floating,
-                                      backgroundColor: AppColors.primary,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      content: const Row(
-                                        children: [
-                                          Icon(
-                                            Icons.check_circle_rounded,
-                                            color: Colors.white,
-                                            size: 18,
-                                          ),
-                                          SizedBox(width: 8),
-                                          Text('Guardado (temporal)'),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 250),
-                          child: _msg == null
-                              ? const SizedBox.shrink()
-                              : Padding(
-                                  key: ValueKey(_msg),
-                                  padding: const EdgeInsets.only(top: 16),
-                                  child: AppStatusChip(
-                                    label: _msg!,
-                                    success: _lastOk,
-                                  ),
-                                ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  AppCard(
-                    animationIndex: 1,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const AppSectionTitle(
-                          title: 'Historial',
-                          icon: Icons.history_rounded,
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Consulta todas las facturas que has enviado desde este dispositivo.',
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 13.5,
-                            height: 1.4,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        AppOutlineButton(
-                          label: 'Ver facturas guardadas',
-                          icon: Icons.list_alt_rounded,
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const InvoiceListScreen(),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!widget.active) return;
+    if (state == AppLifecycleState.resumed) {
+      check();
+    } else {
+      cancelCheck();
+    }
+  }
+
+  void cancelCheck() {
+    generation++;
+    retry?.cancel();
+    checking = false;
+  }
+
+  @override
+  void dispose() {
+    cancelCheck();
+    WidgetsBinding.instance.removeObserver(this);
+    controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> check() async {
+    cancelCheck();
+    final ticket = generation;
+    final endpoint = store.endpoint;
+    setState(() => checking = true);
+    bool result = false;
+    try {
+      result = await SunatApiService(
+        endpoint: Uri.parse(endpoint),
+      ).ping(timeout: const Duration(seconds: 3));
+    } on FormatException {
+      result = false;
+    }
+    if (!mounted || ticket != generation || endpoint != store.endpoint) return;
+    setState(() {
+      online = result;
+      checking = false;
+    });
+    if (store.automatic && widget.active) {
+      retry = Timer(Duration(seconds: result ? 20 : 5), check);
+    }
+  }
+
+  Future<void> save(bool local) async {
+    final value = local ? InvoiceStore.defaultUrl : controller.text.trim();
+    final uri = Uri.tryParse(value);
+    if (uri == null ||
+        !['http', 'https'].contains(uri.scheme) ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        value.contains(RegExp(r'\s')) ||
+        uri.port > 65535 ||
+        uri.port == 0) {
+      setState(
+        () => error =
+            'Ingresa una URL válida con http:// o https:// y el nombre del servidor.',
+      );
+      return;
+    }
+    cancelCheck();
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    try {
+      await store.saveEndpoint(value);
+      if (!mounted) return;
+      setState(() {
+        manual = !store.automatic;
+        controller.text = store.endpoint;
+        online = null;
+      });
+      if (widget.active) check();
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = 'No se pudo guardar. Revisa el almacenamiento.');
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Future<void> copy() async {
+    String feedback;
+    try {
+      await Clipboard.setData(ClipboardData(text: store.endpoint));
+      feedback = 'Dirección copiada';
+    } catch (_) {
+      feedback = 'Selecciona la dirección y cópiala manualmente.';
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(feedback)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PageBody([
+    const Text('PREFERENCIAS', style: UI.eyebrow),
+    UI.small,
+    const Text('Ajustes', style: UI.heading),
+    UI.gap,
+    Panel([
+      Text(
+        store.automatic ? 'Conexión automática' : 'Servidor personalizado',
+        style: UI.heading,
+      ),
+      UI.small,
+      if (store.automatic)
+        const Text(
+          'Chrome y Android por USB usan la misma dirección, aunque cambies de Wi‑Fi.',
+          style: UI.caption,
+        ),
+      UI.gap,
+      const Text('DIRECCIÓN EN USO', style: UI.eyebrow),
+      UI.small,
+      SelectableText(store.endpoint),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: copy,
+          icon: const Icon(Icons.copy_rounded),
+          label: const Text('Copiar URL'),
         ),
       ),
-    );
-  }
+      if (checking && online == null) const LinearProgressIndicator(),
+      if (online != null)
+        Notice(
+          online!
+              ? 'El servidor responde.'
+              : store.automatic
+              ? 'Abre Iniciar-SUNAT.cmd en tu PC. En Android, conecta el cable USB y autoriza la depuración. Volveremos a comprobar la conexión.'
+              : 'Sin conexión. Revisa la dirección del servidor y el servicio ping.php.',
+          ok: online!,
+        ),
+      UI.gap,
+      FilledButton.icon(
+        onPressed: checking || saving ? null : check,
+        icon: const Icon(Icons.refresh),
+        label: Text(checking ? 'Comprobando…' : 'Probar conexión'),
+      ),
+      if (store.endpoint.startsWith('http:')) ...[
+        UI.small,
+        const Text(
+          'Conexión HTTP sin cifrar. Evita enviar datos sensibles.',
+          style: UI.caption,
+        ),
+      ],
+    ]),
+    UI.gap,
+    Panel([
+      if (store.automatic && !manual)
+        TextButton.icon(
+          onPressed: () => setState(() => manual = true),
+          icon: const Icon(Icons.edit_outlined),
+          label: const Text('Usar otra dirección'),
+        ),
+      if (manual) ...[
+        const Text('Servidor personalizado', style: UI.heading),
+        UI.gap,
+        TextField(
+          controller: controller,
+          enabled: !saving,
+          onChanged: (_) => setState(() => error = null),
+          keyboardType: TextInputType.url,
+          maxLines: 3,
+          minLines: 1,
+          decoration: const InputDecoration(
+            labelText: 'URL del servidor',
+            prefixIcon: Icon(Icons.link),
+          ),
+        ),
+        UI.gap,
+        if (error != null) ...[Notice(error!), UI.gap],
+        FilledButton(
+          onPressed: saving ? null : () => save(false),
+          child: const Text('Guardar cambios'),
+        ),
+        TextButton(
+          onPressed: saving ? null : () => save(true),
+          child: const Text('Usar conexión automática'),
+        ),
+      ],
+    ]),
+  ]);
 }

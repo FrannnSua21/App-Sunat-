@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2">
+            <ext:UBLExtensions>
+                <ext:UBLExtension>
+                    <ext:ExtensionContent><ds:Signature Id="SignatureSP"><ds:SignedInfo><ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/><ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/><ds:Reference URI=""><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>24DGOktuEhtP4z0nwhMAlF9+fjs=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>Wc1230Q1mn/Iu1IXY+Gg6IUK61L/5gYqqhKx8MwqpCTLaXh4t/UPrJcrtdr0sa5M5dHc1NsZ2qKgVXuiVdS43qHy7xuhNlY4AXxg/md1DGY5OcF5RU8CWHtIAfyaPb6t/aSJSNBOZYR4MQYmhALmpE+8INKPkOXZ9qP99sFkevJLeFnFw4gB3sipyHRDdwfcKhL3xWrkQfuumGLpf9ZKeSQmCeJaGn8UQQ+rxZXb2k+uIBBWWXoGtkjLt8ttnY/MGEC3++8VaIgijBNOBz+/OCTdJmWajk3Z5P91vO2CK8UmFbMBfV+Q6ixS2FLL+Ya9z1yUfSO2H4lcqLsY+iqkmQ==</ds:SignatureValue><ds:KeyInfo><ds:X509Data><ds:X509Certificate>MIIFCDCCA/CgAwIBAgIJANxpUI+E+n6HMA0GCSqGSIb3DQEBCwUAMIIBDTEbMBkGCgmSJomT8ixkARkWC0xMQU1BLlBFIFNBMQswCQYDVQQGEwJQRTENMAsGA1UECAwETElNQTENMAsGA1UEBwwETElNQTEYMBYGA1UECgwPVFUgRU1QUkVTQSBTLkEuMUUwQwYDVQQLDDxETkkgOTk5OTk5OSBSVUMgMjAxMjM0NTY3ODkgLSBDRVJUSUZJQ0FETyBQQVJBIERFTU9TVFJBQ0nDk04xRDBCBgNVBAMMO05PTUJSRSBSRVBSRVNFTlRBTlRFIExFR0FMIC0gQ0VSVElGSUNBRE8gUEFSQSBERU1PU1RSQUNJw5NOMRwwGgYJKoZIhvcNAQkBFg1kZW1vQGxsYW1hLnBlMB4XDTIzMDgxMjAwMzczNloXDTI1MDgxMTAwMzczNlowggENMRswGQYKCZImiZPyLGQBGRYLTExBTUEuUEUgU0ExCzAJBgNVBAYTAlBFMQ0wCwYDVQQIDARMSU1BMQ0wCwYDVQQHDARMSU1BMRgwFgYDVQQKDA9UVSBFTVBSRVNBIFMuQS4xRTBDBgNVBAsMPEROSSA5OTk5OTk5IFJVQyAyMDEyMzQ1Njc4OSAtIENFUlRJRklDQURPIFBBUkEgREVNT1NUUkFDScOTTjFEMEIGA1UEAww7Tk9NQlJFIFJFUFJFU0VOVEFOVEUgTEVHQUwgLSBDRVJUSUZJQ0FETyBQQVJBIERFTU9TVFJBQ0nDk04xHDAaBgkqhkiG9w0BCQEWDWRlbW9AbGxhbWEucGUwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDZ+U7KsGZO/9FI7cTVv/2oxCImY1ugxJeYvPU1e4TPLzjfI8Z4m2gANZUkk0uQNo8slQkymKeWX/Uw9NZ9J5//v4D+zC6os3b3p9+DxzMtBKMYGW7Ol0rvpLs7BFcYxaHz+y8INNWFa/tMxBzS1PWp1EBj02NBfUHSRQ+rk8FpyHtb230tTlGmLkPm1agJ3k9Be8KVNXaJmN4K2/TTppIB9Rev4G5EpqWTf/Vo4uypqlriZGk7eZcG9/m5RmZRJNt3t+x3pJGRDD+ljNDYeFAYkTaWXDNRODLJtrm3+jDOOHDzfNKgeuQ1EHER87YGn3hNf4zDo5sVMrSQtEJggWxRAgMBAAGjZzBlMB0GA1UdDgQWBBQYqMzhrWo/c+V5UxjCighdeC0XtDAfBgNVHSMEGDAWgBQYqMzhrWo/c+V5UxjCighdeC0XtDATBgNVHSUEDDAKBggrBgEFBQcDATAOBgNVHQ8BAf8EBAMCB4AwDQYJKoZIhvcNAQELBQADggEBABazL8+LK6FDtz1Wre/eTAmw4Jm04j4pLY/asaWqFKardr8/1IyYTZXjxHuAm6KHwnaeNpfeusHlmGlO/WwJOYDjk/EQB2bhJ9slkHifL/T2RjWTGQTp2KzwCOwTWgD7FI/zYM21gIgOgEoo1YSvRWBQ0aqrFzOVdw96HMfS+U2Dilpz4xfiS1/Ed4NEsvJOOUhkPgOifYeA4xJcvloO7Yl6ZVLWgBZRnTZakmOW+6uUHc2XfPdJcP45YLSyHG195cUTlx6dPpjDvv9cu4dmXo9McpoI63bGFT6cZwEECKUs1/cEw/T9mv9pp51AjEORtVfTLMHD1Nhdo1Y3g08Q9yU=</ds:X509Certificate></ds:X509Data></ds:KeyInfo></ds:Signature></ext:ExtensionContent>
+                </ext:UBLExtension>
+            </ext:UBLExtensions>
+            <cbc:UBLVersionID>2.1</cbc:UBLVersionID>
+            <cbc:CustomizationID>2.0</cbc:CustomizationID>
+            <cbc:ID>B001-2</cbc:ID>
+            <cbc:IssueDate>2026-12-23</cbc:IssueDate>
+            <cbc:IssueTime>00:00:00</cbc:IssueTime>
+            <cbc:DueDate>2026-12-23</cbc:DueDate>
+            <cbc:InvoiceTypeCode listID="0101">03</cbc:InvoiceTypeCode>
+            <cbc:Note languageLocaleID="1000"><![CDATA[CINCUENTA Y NUEVE  CON 00/100 SOLES]]></cbc:Note>
+            <cbc:DocumentCurrencyCode>PEN</cbc:DocumentCurrencyCode>
+            <cac:Signature>
+                <cbc:ID>20100066603</cbc:ID>
+                <cbc:Note><![CDATA[Horizonte]]></cbc:Note>
+                <cac:SignatoryParty>
+                    <cac:PartyIdentification>
+                    <cbc:ID>20100066603</cbc:ID>
+                    </cac:PartyIdentification>
+                    <cac:PartyName>
+                    <cbc:Name><![CDATA[Comercial Horizonte S.A.C.]]></cbc:Name>
+                    </cac:PartyName>
+                </cac:SignatoryParty>
+                <cac:DigitalSignatureAttachment>
+                    <cac:ExternalReference>
+                    <cbc:URI>#SIGN-EMPRESA</cbc:URI>
+                    </cac:ExternalReference>
+                </cac:DigitalSignatureAttachment>
+            </cac:Signature>
+            <cac:AccountingSupplierParty>
+                <cac:Party>
+                    <cac:PartyIdentification>
+                    <cbc:ID schemeID="6">20100066603</cbc:ID>
+                    </cac:PartyIdentification>
+                    <cac:PartyName>
+                    <cbc:Name><![CDATA[Horizonte]]></cbc:Name>
+                    </cac:PartyName>
+                    <cac:PartyLegalEntity>
+                    <cbc:RegistrationName><![CDATA[Comercial Horizonte S.A.C.]]></cbc:RegistrationName>
+                    <cac:RegistrationAddress>
+                        <cbc:ID>140101</cbc:ID>
+                        <cbc:AddressTypeCode>0000</cbc:AddressTypeCode>
+                        <cbc:CitySubdivisionName>NONE</cbc:CitySubdivisionName>
+                        <cbc:CityName>Chiclayo</cbc:CityName>
+                        <cbc:CountrySubentity>Lambayeque</cbc:CountrySubentity>
+                        <cbc:District>Chiclayo</cbc:District>
+                        <cac:AddressLine>
+                            <cbc:Line><![CDATA[Av. Los Álamos 123]]></cbc:Line>
+                        </cac:AddressLine>
+                        <cac:Country>
+                            <cbc:IdentificationCode>PE</cbc:IdentificationCode>
+                        </cac:Country>
+                    </cac:RegistrationAddress>
+                    </cac:PartyLegalEntity>
+                </cac:Party>
+            </cac:AccountingSupplierParty>
+            <cac:AccountingCustomerParty>
+                <cac:Party>
+                    <cac:PartyIdentification>
+                    <cbc:ID schemeID="1">00000000</cbc:ID>
+                    </cac:PartyIdentification>
+                    <cac:PartyLegalEntity>
+                    <cbc:RegistrationName><![CDATA[Consumidor final]]></cbc:RegistrationName>
+                    <cac:RegistrationAddress>
+                        <cac:AddressLine>
+                            <cbc:Line><![CDATA[Calle Las Flores 45]]></cbc:Line>
+                        </cac:AddressLine>
+                        <cac:Country>
+                            <cbc:IdentificationCode>PE</cbc:IdentificationCode>
+                        </cac:Country>
+                    </cac:RegistrationAddress>
+                    </cac:PartyLegalEntity>
+                </cac:Party>
+            </cac:AccountingCustomerParty><cac:TaxTotal>
+                <cbc:TaxAmount currencyID="PEN">9</cbc:TaxAmount><cac:TaxSubtotal>
+                        <cbc:TaxableAmount currencyID="PEN">50</cbc:TaxableAmount>
+                        <cbc:TaxAmount currencyID="PEN">9</cbc:TaxAmount>
+                        <cac:TaxCategory>
+                        <cac:TaxScheme>
+                            <cbc:ID>1000</cbc:ID>
+                            <cbc:Name>IGV</cbc:Name>
+                            <cbc:TaxTypeCode>VAT</cbc:TaxTypeCode>
+                        </cac:TaxScheme>
+                        </cac:TaxCategory>
+                    </cac:TaxSubtotal></cac:TaxTotal>
+            <cac:LegalMonetaryTotal>
+                <cbc:LineExtensionAmount currencyID="PEN">50</cbc:LineExtensionAmount>
+                <cbc:TaxInclusiveAmount currencyID="PEN">59</cbc:TaxInclusiveAmount>
+                <cbc:PayableAmount currencyID="PEN">59</cbc:PayableAmount>
+            </cac:LegalMonetaryTotal><cac:InvoiceLine>
+                    <cbc:ID>1</cbc:ID>
+                    <cbc:InvoicedQuantity unitCode="NIU">1</cbc:InvoicedQuantity>
+                    <cbc:LineExtensionAmount currencyID="PEN">50</cbc:LineExtensionAmount>
+                    <cac:PricingReference>
+                        <cac:AlternativeConditionPrice>
+                        <cbc:PriceAmount currencyID="PEN">59</cbc:PriceAmount>
+                        <cbc:PriceTypeCode>01</cbc:PriceTypeCode>
+                        </cac:AlternativeConditionPrice>
+                    </cac:PricingReference><cac:TaxTotal>
+                    <cbc:TaxAmount currencyID="PEN">9</cbc:TaxAmount>
+                    <cac:TaxSubtotal>
+                        <cbc:TaxableAmount currencyID="PEN">50</cbc:TaxableAmount>
+                        <cbc:TaxAmount currencyID="PEN">9</cbc:TaxAmount>
+                        <cac:TaxCategory>
+                            <cbc:Percent>18</cbc:Percent>
+                            <cbc:TaxExemptionReasonCode>10</cbc:TaxExemptionReasonCode>
+                            <cac:TaxScheme>
+                                <cbc:ID>1000</cbc:ID>
+                                <cbc:Name>IGV</cbc:Name>
+                                <cbc:TaxTypeCode>VAT</cbc:TaxTypeCode>
+                            </cac:TaxScheme>
+                        </cac:TaxCategory>
+                    </cac:TaxSubtotal></cac:TaxTotal>
+                    <cac:Item>
+                        <cbc:Description><![CDATA[Mouse inalámbrico]]></cbc:Description>
+                        <cac:SellersItemIdentification>
+                        <cbc:ID>ACC001</cbc:ID>
+                        </cac:SellersItemIdentification>
+                    </cac:Item>
+                    <cac:Price>
+                        <cbc:PriceAmount currencyID="PEN">50</cbc:PriceAmount>
+                    </cac:Price>
+                </cac:InvoiceLine></Invoice>
